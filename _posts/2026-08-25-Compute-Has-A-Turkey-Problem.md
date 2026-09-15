@@ -4,186 +4,149 @@ title: "Compute has a turkey problem"
 tags: [Modern C++, Python, Bindings, Reflection, C++26, Performance, Cloud]
 ---
 
-*Written with LLM assistance. Details at the end.*
-
 ![Reported compute price increases in 2026: Hetzner +40%, Intel CPUs +10%, TSMC wafers +10%, OVHcloud +8%](/assets/images/cpu_thanksgiving/p8_prices.png)
 
-This chart is something we are not used to seeing. The price of
-compute has always trended lower, while the hardware kept getting
-more efficient at the same time. Whole careers, languages and
-architectural philosophies were built on the assumption that CPUs
-are abundant and will cost less next year.
+We are not used to seeing charts like this one. Most of us have spent
+our careers assuming that CPUs are abundant and will cost less next
+year. In 2026 that stopped being true, at least for a while. Hetzner
+[raised its prices, citing component costs][hetzner], and OVHcloud [told
+customers to expect increases too][ovh]. Further down the supply chain,
+Intel [raised prices on CPUs it launched three years ago][intel-hike],
+and TSMC [is charging more for all of its advanced nodes][tsmc-hike].
 
-The evidence that the assumption no longer holds, at least for a
-while:
-[Hetzner citing component costs][hetzner],
-[Intel raising CPU prices three years after launch][intel-hike],
-[TSMC lifting every leading node][tsmc-hike], and
-[OVHcloud telling customers more is coming][ovh]. Behind it, the
-hyperscalers are pouring [hundreds of billions a year][capex-2026]
-into new datacenters. Every one of those machines bids for the same wafers,
-power, and rack space your next CPU instance comes from.
+Things were not always this way. The computer that landed people on the
+Moon had about 4 KB of RAM and ran roughly 85,000 instructions per
+second. Printed out, its source code made a stack of paper as tall as
+Margaret Hamilton, who led the team that wrote it.
 
-Things were not always this way. The computer that landed
-people on the Moon had about 4 KB of RAM and executed roughly 85,000
-instructions per second. Its source code, printed out, made a stack
-of paper as tall as Margaret Hamilton, who led the team that wrote
-it. Cycles weren't a budget line, they were the design constraint.
-During Apollo 11's final descent, a rendezvous radar left in the
-wrong switch position started flooding the guidance
-computer with counter interrupts, silently stealing roughly 15% of
-its cycles, and with Armstrong and Aldrin minutes from the surface
-the machine ran out of headroom. It did not crash. The famous 1201
-and 1202 alarms it threw were not the failure. They were the
-software's designed response to overload firing exactly as built:
-restart, shed every low-priority job, keep the landing-critical ones
-running on the cycles that remained. Mission control called "go" on
-the alarms and Eagle kept flying. Don Eyles, who wrote the
-lunar-landing software in Hamilton's group at the MIT
-Instrumentation Laboratory, tells the story firsthand in
-[Tales from the Lunar Module Guidance Computer][eyles]. That is
-what engineering looks like when every cycle is valuable.
+During Apollo 11's descent, a radar left in the wrong switch position
+flooded the computer with counter interrupts that ate about 15% of its
+cycles. Minutes before touchdown, it ran out of headroom and raised the
+famous 1201 and 1202 alarms. Those alarms were part of the design. The
+software restarted, dropped the low-priority jobs and kept the
+landing-critical ones running on the cycles that were left. Mission
+control said "go", and Eagle landed. Don Eyles, who wrote the landing
+software, tells the story in [Tales from the Lunar Module Guidance
+Computer][eyles].
 
 ![Left: Margaret Hamilton beside the printed Apollo Guidance Computer listings, 1969. Right: the LUMINARY source lines that raise the 1201 and 1202 alarms, and the Apollo 11 transcript of the moment they fired](/assets/images/cpu_thanksgiving/apollo_pair.png)
-*Left: Hamilton beside the listings of the software her team wrote.
-Right: [the lines in the lunar module's flight software][luminary]
-that raise the 1201 and 1202 alarms, and [the transcript][alsj] of
-the moment they fired.*
+*Left: Hamilton with the printed listings of the software her team
+wrote. Right: [the lines in the lunar module software][luminary] that
+raise the 1201 and 1202 alarms, and [the transcript][alsj] of the moment
+they fired.*
 
-At some point, cycles became abundant and we built an entire
-engineering culture around that abundance. Niklaus Wirth was
-already complaining about it in 1995 in [A Plea for Lean Software][wirth], and "software is
-getting slower more rapidly than hardware becomes faster" now has a
-name, Wirth's law. The modern version of the rant is a genre of its
-own ([Muratori's is the classic][muratori]). We stopped asking what a
-cycle costs because the answer almost never mattered.
-
-Interpreted languages in the hot path, a hundred-fold overhead,
-whatever: the hardware will absorb it. It was even the rational
-call for some scenarios. Engineer time was the scarce input. CPU
-time was not.
+Later, cycles became plentiful and we stopped counting them. Niklaus
+Wirth was already complaining about bloated software in 1995, in [A Plea
+for Lean Software][wirth], and "software is getting slower more rapidly
+than hardware becomes faster" is now known as Wirth's law. [Casey
+Muratori's "Clean Code, Horrible Performance"][muratori] is a recent
+take on the same problem. To be fair, putting an interpreted language in
+the hot path was sometimes the rational choice, because engineer time
+cost more than CPU time.
 
 ## CPU Thanksgiving
 
-In The Black Swan, [Taleb tells the story of a turkey][taleb] that
-is fed every day for a thousand days. Plot its well-being and you
-get a smooth rising line, and every new day of data makes the
-extrapolation look safer. Then, a few days before Thanksgiving, the
-process generating the data changes, and the line does something
-the previous thousand points gave no warning of. That is the turkey
-problem. It is about extrapolation: a long, consistent trend
-describes the past of a process, not whether the process will keep
-running. Twenty years of always-cheaper compute is a long,
-consistent trend. It was never a law of nature, just the output of
-fab economics and demand sitting comfortably below supply, and the
-demand side just changed.
+In The Black Swan, [Taleb tells the story of a turkey][taleb] that is
+fed every day for a thousand days. Plot its well-being and you get a
+steadily rising line, and every new day of data makes extrapolating that
+line look safer. Then, a few days before Thanksgiving, the process
+behind the data changes, and nothing in the previous thousand points
+warned about it. That is the turkey problem. A long, consistent trend
+describes the past of a process, but it tells you nothing about whether
+the process will keep running.
+
+Decades of cheaper compute is a trend like that, and it was never a law
+of nature. It came from fab economics and from demand staying below
+supply, and the demand side has changed.
 
 ![The chart from The Black Swan: 1000 and 1 Days in the Life of a Thanksgiving Turkey, well-being rising for a thousand days then collapsing at day 1,001](/assets/images/cpu_thanksgiving/taleb_turkey.png)
-*The turkey's data, from Nassim Taleb's The Black Swan. A thousand
-clean data points, one broken process.*
+*The turkey's data, from Nassim Taleb's The Black Swan.*
 
-Then, in August 2026, the argument staged itself on X in a single
-exchange. Chamath posted the cost-of-computation curve, 18 orders of
-magnitude in 80 years, calling it [the one chart that sits upstream
-of everything our species has accomplished][chamath-post], as long
-as we keep it going. Musk's reply was a cartoon turkey presenting
-its own weight chart, captioned "I see no reason why excellent
-growth shouldn't continue," with three words of commentary:
-["Nothing is guaranteed"][musk-post].
+On August 19, 2026, the same argument played out on X. Chamath
+Palihapitiya posted the cost-of-computation chart, 18 orders of
+magnitude in 80 years, and said [it sits upstream of everything our
+species has accomplished][chamath-post], as long as we keep it going.
+Elon Musk replied with a cartoon of a turkey presenting its own weight
+chart, captioned "I see no reason why excellent growth shouldn't
+continue", and three words: ["Nothing is guaranteed"][musk-post].
 
 ![The exchange: Chamath's cost-of-computation chart next to the turkey-weight cartoon Musk replied with, captioned "Nothing is guaranteed"](/assets/images/cpu_thanksgiving/turkey_pair.png)
 
-## Day 1,001
+We might be on day 1,001. The big cloud providers are spending [hundreds
+of billions of dollars a year][capex-2026] on new datacenters, and every
+one of those servers competes with your next CPU instance for the same
+wafers, power and rack space. North American datacenter vacancy has been
+around 1% for three years ([CBRE][cbre]), grid transformers have
+128-week lead times, and Microsoft's CFO has said "We have been short of
+power and space." The capacity being built through 2028 is already
+spoken for, so I don't expect this to be fixed in a quarter or two.
 
-Behind the prices, the physical constraints are blunt: North
-American datacenter vacancy has sat at **~1%** for three years
-([CBRE][cbre]), grid transformers quote 128-week lead times, and
-Microsoft's CFO said it plainly: *"We have been short of power and
-space."* The capacity being built through 2028 is already spoken
-for. Whatever this turns out to be, it does not resolve next
-quarter.
+## The Python tax
 
-## The tax
+For compute-heavy loops, C++ is often [one to two orders of magnitude
+faster than Python][pereira]. Even I/O-heavy services, where the
+interpreter spends most of its time waiting, [tend to get 2x to 5x
+faster][greencoding]. At scale, saving CPU time means running fewer
+servers. An engineer at Meta used Strobelight, the company's fleet
+profiler, to find a one-character C++ fix (a vector copy that should
+have been a reference) worth an estimated 15,000 servers of capacity per
+year ([see "The Biggest Ampersand"][strobelight]).
 
-How much CPU is actually on the table? For compute-heavy loops, C++
-is routinely [one to two orders of magnitude faster than
-Python][pereira]. Even I/O-heavy services, where the interpreter
-spends most of its time waiting on something else, [tend to land
-somewhere between 2x and 5x][greencoding]. Either way it is a cost
-story: save the CPU-seconds and the dollars follow.
+So when did you last profile your heaviest workloads? An afternoon with
+a profiler usually turns up a few Python loops that account for a
+surprising share of the bill, and those are natural candidates for a C++
+port. Finding them is the easy part. Moving them to C++ meant building a
+bridge back to Python: hand-written pybind11 glue, a second build
+system, and type stubs that drift out of date. Often, paying for more
+CPU was cheaper.
 
-And CPU-seconds are servers. Meta's fleet profiler found a
-**one-character** C++ fix (a copy that should have been a reference)
-worth an estimated **15,000 servers a year** of capacity
-([Strobelight, in the section "The Biggest Ampersand"][strobelight]).
-
-So here is a practical question: when did you last profile your
-compute-heaviest workloads? An afternoon with a profiler usually
-turns up a shortlist of Python loops responsible for a surprising
-share of the bill, and those are the natural candidates for a C++
-port. What kept shortlists like that unacted on for years was not
-the measurement but what came after it. The rewrite carried the
-cost of the bridge: hand-written pybind11 glue, a second build
-system, stubs that drift, a maintenance surface *nobody wants to
-own*. The cycles were cheaper than the glue.
-
-That trade deserves a rerun, because the bridge side of it quietly
-collapsed. C++26 reflection lets a binding layer *derive* the glue
-from the class itself: [mirror_bridge][repo] turns a C++ struct
-into a Python module with one command and zero hand-written binding
-code. The bridge is now almost free!
+C++26 reflection changes that, because a binding generator can now read
+a class and derive the glue from it. [mirror_bridge][repo] turns C++
+classes into a Python module with one command and no hand-written
+binding code, so the bridge is now almost free.
 
 ## Try it
 
-Here is the whole workflow on a header the binder has never seen,
-with the timing of the real run:
+Here is a real run on a header mirror_bridge has never seen:
 
 ![Animated terminal: cat a plain C++ header, run one mirror_bridge command, then import the module from Python and call it](/assets/images/cpu_thanksgiving/mb_terminal.svg)
 
-The command is one line:
+The command, if you want to copy it:
 
 ```bash
 mirror_bridge generate include/ --module vec3 --lang python --release-gil --stubs
 ```
 
-A quick tour of what that line does. `generate include/` scans the
-directory and discovers every class in it, so there is no list of
-things to bind. `--module vec3` names the Python module you will
-import, and `--lang python` picks the target (Lua and JavaScript are
-the other options). `--release-gil` makes the generated methods drop
-Python's global interpreter lock while the C++ body runs, so a long
-native call no longer blocks your other Python threads. `--stubs`
-writes a `vec3.pyi` next to the module with the exact signatures and
-parameter names taken from the C++ class, which is what gives you
-autocomplete and type checking in the editor.
+`generate include/` finds every class in the directory. `--module vec3`
+names the module you import, and `--lang python` picks the target (Lua
+and JavaScript also work). `--release-gil` releases Python's global
+interpreter lock while the C++ code runs, so a long call doesn't block
+your other Python threads. `--stubs` writes a `vec3.pyi` with the
+signatures from the C++ class, which gives you autocomplete and type
+checking in your editor.
 
-The maintenance story is the part that usually kills these tools,
-so it deserves a plain answer. The C++ you own is an ordinary
-header. No macros, no annotations, no wrapper classes, no second
-build system. When the class changes, you rerun the same command
-and the module and its type stubs are regenerated from the class
-itself, so there is nothing to keep in sync by hand.
+There is not much to maintain. The C++ stays an ordinary header without
+macros, annotations or wrapper classes, and when the class changes you
+run the same command again to regenerate the module and its stubs.
 
-How much you get back depends on the shape of the hot path, and I
-have written up real cases at both ends: porting Open3D
-([25,262 hand-written binding lines to 71][open3d]) and racing the
-generated bindings against [V8, PyPy, and LuaJIT][multilang].
+How much you save depends on what your hot path does. I have written
+about two larger examples: [porting Open3D][open3d] (25,262 hand-written
+binding lines down to 71) and [benchmarking the generated bindings
+against V8, PyPy and LuaJIT][multilang].
 
 ## The point
 
-None of this is an argument to rewrite your service in C++. It's an
-argument that the old equilibrium, *leave it in Python, the rewrite
-isn't worth the bridge*, was priced against hardware that got cheaper
-every year and glue that cost weeks. Both inputs changed. The bridge
-is now one command on stock GCC 16.1 with `-std=c++26 -freflection`
-(reflection is in C++26, this is standard C++). Move the
-hundred-odd lines that burn 80% of your cycles and leave everything
-else where your team is productive.
+I am not saying you should rewrite your service in C++. The old rule of
+thumb, *leave it in Python, the rewrite isn't worth the bridge*,
+depended on cheap CPUs and on glue that took weeks to write. Both of
+those changed. Reflection is standard C++26, and with stock GCC 16.1
+(`-std=c++26 -freflection`) the bridge is one command. Move the
+hundred-odd lines that burn 80% of your cycles to C++, and leave
+everything else where your team is productive.
 
-## Disclaimer
+---
 
-This post was written with LLM assistance. The opinions and the
-mistakes are mine.
+*Written with LLM assistance. The opinions and the mistakes are mine.*
 
 [wirth]: https://cr.yp.to/bib/1995/wirth.pdf
 [eyles]: https://www.doneyles.com/LM/Tales.html
