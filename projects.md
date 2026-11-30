@@ -34,11 +34,6 @@ permalink: /projects/
 </div>
 
 <div class="project">
-  <a class="thumb" href="https://github.com/FranciscoThiesen/dimacs_2026" aria-hidden="true" tabindex="-1"><img src="{{ site.baseurl }}/assets/images/projects/dimacs_maxflow.svg" alt="dimacs_2026 — flow network as water pipes, saturated pipes running full" width="480" height="360"></a>
-  <p class="desc"><a class="pname" href="https://github.com/FranciscoThiesen/dimacs_2026">dimacs_2026 — max-flow</a>: Five complementary max-flow solvers — push-relabel, pseudoflow, EIBFS, and two implicit-grid engines (one new to the literature) — built for the 13th DIMACS Implementation Challenge. 2.1× geometric-mean speedup over the reference solvers across 55 benchmark instances.</p>
-</div>
-
-<div class="project">
   <a class="thumb" href="https://github.com/FranciscoThiesen/hotpath" aria-hidden="true" tabindex="-1"><img src="{{ site.baseurl }}/assets/images/projects/hotpath.svg" alt="hotpath — flame graph with the hottest frame extracted into a C++ block" width="480" height="360"></a>
   <p class="desc"><a class="pname" href="https://github.com/FranciscoThiesen/hotpath">hotpath</a>: Profiles your Python, scores each hot function for transpilability, then has an LLM rewrite the winners in C++ — with generated tests on both sides of the boundary to prove the rewrite is faithful.</p>
 </div>
